@@ -75,7 +75,7 @@ pipeline {
         slackSend(
             channel: '#jenkins-ci',
             color: 'danger',
-            message: "❌ FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER}\nPipeline failed. Check Jenkins for details."
+            message: "❌ FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}\nPipeline failed. Check Jenkins for details."
         )
     }
 }
