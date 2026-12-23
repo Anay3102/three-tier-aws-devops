@@ -3,7 +3,7 @@ name: Promote Dev to SIT
 
 on:
   pull_request:
-    types: [closed]
+    types: [closed, labeled]
 
 permissions:
   contents: read
@@ -11,25 +11,40 @@ permissions:
 
 jobs:
   promote:
-    if: >
-      github.event.pull_request.base.ref == 'dev' &&
-      github.event.pull_request.merged == true &&
-      contains(github.event.pull_request.labels.*.name, 'promote-to-sit')
-
     runs-on: ubuntu-latest
 
     steps:
-      - name: Create Dev to SIT PR
+      - name: Check PR and create Dev to SIT PR
         uses: actions/github-script@v7
         with:
           script: |
             const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request.number;
+
+            const { data: pr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: prNumber
+            });
+
+            const hasLabel = pr.labels.some(
+              label => label.name === 'promote-to-sit'
+            );
+
+            if (
+              pr.base.ref !== 'dev' ||
+              !pr.merged_at ||
+              !hasLabel
+            ) {
+              core.info('Conditions not met. Skipping.');
+              return;
+            }
 
             const existing = await github.rest.pulls.list({
               owner,
               repo,
               head: `${owner}:dev`,
-              base: 'sit',
+              base: 'SIT',
               state: 'open'
             });
 
@@ -42,9 +57,11 @@ jobs:
               owner,
               repo,
               head: 'dev',
-              base: 'sit',
+              base: 'SIT',
               title: 'Promote Dev to SIT',
-              body: 'Automated PR from dev to sit.'
+              body: `Automated promotion from dev to SIT.
+
+            Original PR: #${prNumber}`
             });
 
-            core.info(`Created PR #${result.data.number}`);
+            core.info(`Created PR: ${result.data.html_url}`);
