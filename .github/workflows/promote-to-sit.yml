@@ -44,7 +44,7 @@ jobs:
               owner,
               repo,
               head: `${owner}:dev`,
-              base: 'sit',
+              base: 'SIT',
               state: 'open'
             });
 
@@ -57,9 +57,9 @@ jobs:
               owner,
               repo,
               head: 'dev',
-              base: 'sit',
+              base: 'SIT',
               title: 'Promote Dev to SIT',
-              body: `Automated promotion from dev to sit.
+              body: `Automated promotion from dev to SIT.
 
             Original PR: #${prNumber}`
             });
