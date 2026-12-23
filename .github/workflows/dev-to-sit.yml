@@ -1,0 +1,60 @@
+
+name: Promote Dev to SIT
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  promote:
+    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'dev'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create Dev to SIT Pull Request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+
+            const hasLabel = pr.labels.some(
+              label => label.name === 'promote-to-sit'
+            );
+
+            if (!hasLabel) {
+              core.info('Label promote-to-sit not found. Skipping.');
+              return;
+            }
+
+            const existing = await github.rest.pulls.list({
+              owner,
+              repo,
+              head: `${owner}:dev`,
+              base: 'SIT',
+              state: 'open'
+            });
+
+            if (existing.data.length > 0) {
+              core.info('Dev to SIT PR already exists.');
+              return;
+            }
+
+            const result = await github.rest.pulls.create({
+              owner,
+              repo,
+              head: 'dev',
+              base: 'SIT',
+              title: 'Promote Dev to SIT',
+              body: `Automated promotion from dev to SIT.
+
+            Original PR: #${pr.number}
+
+            Please review and merge this PR manually.`
+            });
+
+            core.info(`Created PR: ${result.data.html_url}`);
